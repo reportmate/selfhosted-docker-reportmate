@@ -37,6 +37,39 @@ Open the dashboard at http://localhost:3000. The API is at http://localhost:8000
 | web | 3000 | `ghcr.io/reportmate/web` |
 | api | 8000 | `ghcr.io/reportmate/reportmate-api` |
 | postgres | 5432 | `postgres:16-alpine` |
+| maintenance | none | `postgres:16-alpine` |
+
+## Retention and maintenance
+
+The `maintenance` service does the job that runs on a schedule in the Azure and AWS deployments:
+
+| Deployment | Scheduler | When | Events kept |
+|---|---|---|---|
+| Azure | Container Apps Job | 02:00 UTC daily | 30 days |
+| AWS | EventBridge Scheduler and Fargate | 02:00 UTC daily | 30 days |
+| Docker Compose | `maintenance` service | 02:00 UTC daily | 30 days |
+
+Each run permanently deletes events stored more than `EVENT_RETENTION_DAYS` days ago, and runs `VACUUM ANALYZE` after deleting more than 1000. Devices, their module data and usage history are not touched. The cloud job also removes duplicate and orphaned module records; this schema's constraints prevent both.
+
+**Updating an existing install:** the service is on by default, so from the first 02:00 UTC after you update, events older than 30 days are deleted. If you need any that are still there, back up the database before you update. `MAINTENANCE_ENABLED=false` in `.env` keeps this service from deleting them, but not the API (below).
+
+The API also deletes events older than 30 days by itself, occasionally, while devices check in. Turning this service off, or setting `EVENT_RETENTION_DAYS` above 30, does not stop that. It matters for old events only when no devices are checking in.
+
+Both settings are in `.env`; apply a change with `docker compose up -d`. A missed run is not made up, and a failed one is logged and tried again the next day.
+
+Run it now:
+
+```
+docker compose exec maintenance sh /usr/local/bin/maintenance.sh run
+```
+
+See what it did:
+
+```
+docker compose logs maintenance
+```
+
+The service connects to PostgreSQL with `DB_PASSWORD`, publishes no port and runs as an unprivileged user.
 
 ## Authentication
 
@@ -116,6 +149,8 @@ Pull the images and restart, so the API runs its own migrations:
 ```
 docker compose pull && docker compose up -d
 ```
+
+The `maintenance` service starts with the rest and deletes old events; see [Retention and maintenance](#retention-and-maintenance) before upgrading if you want to keep them. On the Packer appliance, copy in the new `docker-compose.yml` and `scripts/` to get it.
 
 Confirm the upgrade by checking that the `platform` column and the `peripherals` table exist:
 
