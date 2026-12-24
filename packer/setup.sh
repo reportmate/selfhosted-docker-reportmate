@@ -17,6 +17,8 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plu
 sudo mkdir -p /opt/reportmate
 sudo cp -r /tmp/reportmate/. /opt/reportmate/
 sudo rm -rf /opt/reportmate/packer
+# First boot copies .env.example to .env, so the tag this image was built with goes there.
+sudo sed -i "s|^REPORTMATE_TAG=.*|REPORTMATE_TAG=${REPORTMATE_TAG:-latest}|" /opt/reportmate/.env.example
 
 sudo tee /opt/reportmate/first-boot.sh > /dev/null <<'EOS'
 #!/usr/bin/env bash
