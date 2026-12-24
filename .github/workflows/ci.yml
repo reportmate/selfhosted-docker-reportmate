@@ -46,7 +46,7 @@ jobs:
           packer validate packer/
 
       - name: ShellCheck provisioning script
-        run: shellcheck --severity=error packer/setup.sh
+        run: shellcheck --severity=error packer/setup.sh scripts/maintenance.sh
 
   schema:
     name: schema (${{ matrix.path }})
@@ -148,6 +148,63 @@ jobs:
 
           exit "$failed"
 
-      - name: API log
+      - name: Run maintenance
+        run: |
+          set -euo pipefail
+          job="sh /usr/local/bin/maintenance.sh run"
+          events() { $PSQL -Atc "SELECT string_agg(message, ',' ORDER BY message) FROM events WHERE device_id = 'ci-maintenance'"; }
+          add_events() {
+            $PSQL -c "INSERT INTO events (device_id, event_type, message, timestamp, created_at)
+              SELECT 'ci-maintenance', 'info', m, now() - a, now() - a
+              FROM (VALUES ('old', interval '31 days'), ('recent', interval '29 days')) v(m, a)"
+          }
+          expect() {
+            if [ "$(events)" != "$1" ]; then
+              echo "::error::$2: events are '$(events)', expected '$1'"
+              exit 1
+            fi
+          }
+
+          $PSQL -c "INSERT INTO devices (id, device_id, serial_number) VALUES ('ci-maintenance', 'ci-maintenance', 'ci-maintenance')"
+          docker compose up -d maintenance
+          add_events
+
+          if docker compose exec -T -e PGPASSWORD=wrong-password maintenance $job > wrong.log 2>&1; then
+            echo "::error::a wrong password did not fail the run"
+            exit 1
+          fi
+          cat wrong.log
+          grep -q 'password authentication failed' wrong.log
+          grep -q 'maintenance: FAILED' wrong.log
+          expect old,recent "after a wrong password"
+
+          if docker compose exec -T -e EVENT_RETENTION_DAYS=0 maintenance $job; then
+            echo "::error::a retention of 0 days was accepted"
+            exit 1
+          fi
+          expect old,recent "after a retention of 0 days"
+
+          docker compose exec -T maintenance $job
+          expect recent "after a run"
+
+          # With sleep replaced, the schedule loop goes straight from run to run.
+          docker compose exec -T -e PGPASSWORD=wrong-password maintenance sh -c '
+            sleep() { command sleep 1; }
+            set --
+            ( . /usr/local/bin/maintenance.sh ) & pid=$!
+            command sleep 5
+            kill $pid' > loop.log 2>&1 || true
+          cat loop.log
+          [ "$(grep -c 'will try again at the next scheduled run' loop.log)" -ge 2 ]
+
+          MAINTENANCE_ENABLED=false docker compose up -d maintenance
+          add_events
+          docker compose exec -T maintenance $job | tee off.log
+          grep -q 'disabled' off.log
+          expect old,recent,recent "with maintenance turned off"
+          [ "$(docker compose ps --status running -q maintenance | wc -l)" -eq 1 ]
+          docker compose logs maintenance | grep 'no runs will be made'
+
+      - name: Service logs
         if: always()
-        run: docker compose logs api
+        run: docker compose logs api maintenance

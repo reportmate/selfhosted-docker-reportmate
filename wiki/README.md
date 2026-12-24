@@ -11,7 +11,7 @@ This repository runs ReportMate on your own infrastructure. It pulls the publish
 
 ## Architecture
 
-[`docker-compose.yml`](../docker-compose.yml) defines three services on one bridge network. `postgres` runs `postgres:16-alpine` with a named data volume. `api` runs `ghcr.io/reportmate/reportmate-api` on port 8000 and waits for the database health check. `web` runs `ghcr.io/reportmate/web` on port 3000 and reaches the API over the internal network. `REPORTMATE_TAG` selects the image tag for both application services.
+[`docker-compose.yml`](../docker-compose.yml) defines four services on one bridge network. `postgres` runs `postgres:16-alpine` with a named data volume. `api` runs `ghcr.io/reportmate/reportmate-api` on port 8000 and waits for the database health check. `web` runs `ghcr.io/reportmate/web` on port 3000 and reaches the API over the internal network. `REPORTMATE_TAG` selects the image tag for both application services. `maintenance` reuses the Postgres image to run [`scripts/maintenance.sh`](../scripts/maintenance.sh), which [deletes old events nightly](../README.md#retention-and-maintenance).
 
 Configuration comes from `.env`, copied from [`.env.example`](../.env.example). Compose refuses to start without `DB_PASSWORD`, `API_INTERNAL_SECRET`, `REPORTMATE_PASSPHRASE` and `NEXTAUTH_SECRET`. `DEMO_MODE` defaults to `true`, which bypasses sign-in; setting it to `false` requires the Entra ID variables described in the README.
 
@@ -27,7 +27,7 @@ Use the [README](../README.md) for setup and upgrade commands. Validate a change
 cp .env.example .env && docker compose config --quiet
 ```
 
-[CI](../.github/workflows/ci.yml) runs on every pull request, on pushes to `main` and weekly. The `validate` job checks the Compose file, runs `packer validate` on the template and ShellCheck on `setup.sh`. The `schema` job starts the published API image on a new database and on one upgraded from the first released `init.sql`, sends a check-in carrying every module, and fails if any module is not stored. The weekly run catches a new API release that needs a table this repository lacks.
+[CI](../.github/workflows/ci.yml) runs on every pull request, on pushes to `main` and weekly. The `validate` job checks the Compose file, runs `packer validate` on the template and ShellCheck on `setup.sh` and `maintenance.sh`. The `schema` job starts the published API image on a new database and on one upgraded from the first released `init.sql`, sends a check-in carrying every module, and fails if any module is not stored. It then checks a maintenance run, a wrong database password, the retry after a failure and the off switch. The weekly run catches a new API release that needs a table this repository lacks.
 
 ## Documentation ownership
 

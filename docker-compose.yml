@@ -57,6 +57,34 @@ services:
     restart: unless-stopped
     networks: [reportmate]
 
+  # Nightly database maintenance. See "Retention and maintenance" in the README.
+  maintenance:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "/usr/local/bin/maintenance.sh"]
+    user: postgres
+    environment:
+      PGHOST: postgres
+      PGDATABASE: reportmate
+      PGUSER: reportmate
+      PGPASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      PGCONNECT_TIMEOUT: "30"
+      MAINTENANCE_ENABLED: ${MAINTENANCE_ENABLED:-true}
+      EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-30}
+    volumes:
+      - ./scripts/maintenance.sh:/usr/local/bin/maintenance.sh:ro
+    read_only: true
+    # The data directory is a volume in this image; nothing is stored in it here.
+    tmpfs:
+      - /tmp
+      - /var/lib/postgresql/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [reportmate]
+
 volumes:
   postgres_data:
 
