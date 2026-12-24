@@ -71,7 +71,7 @@ jobs:
       - name: Configure
         run: |
           cp .env.example .env
-          grep '^REPORTMATE_PASSPHRASE=' .env >> "$GITHUB_ENV"
+          grep -E '^(REPORTMATE_PASSPHRASE|API_INTERNAL_SECRET)=' .env >> "$GITHUB_ENV"
 
       - name: Start on the first released schema
         if: matrix.path == 'upgrade'
@@ -143,7 +143,7 @@ jobs:
           # Deletion touches every module table the API knows, including the
           # ones current clients no longer send.
           curl -sS --fail-with-body -X DELETE "$API_URL/api/v1/device/$serial?confirm=true" \
-            -H "X-Client-Passphrase: $REPORTMATE_PASSPHRASE"
+            -H "X-Internal-Secret: $API_INTERNAL_SECRET"
           echo
 
           exit "$failed"
