@@ -97,11 +97,7 @@ read-only.
 
 ## Pinning a version
 
-`REPORTMATE_TAG` selects the image tag (defaults to `latest`). Pin it in `.env` for reproducible deploys:
-
-```
-REPORTMATE_TAG=2026.06.0
-```
+`REPORTMATE_TAG` selects the image tag for both the `web` and `api` services (defaults to `latest`). Dashboard releases are tagged `YYYY.MM.DD.HHMM`, but the API image is not published under those tags, so `latest` is currently the only release tag the two images share.
 
 ## Sending data
 
