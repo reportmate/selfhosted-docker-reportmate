@@ -117,12 +117,12 @@ To publish an AMI or Azure image instead, add an `amazon-ebs` or `azure-arm` sou
 
 ## Schema
 
-The database schema has two owners:
+The database schema comes from two places:
 
-- `schema/init.sql` creates the tables the API writes to but does not create itself: `devices`, `events`, and one table per collection module (`system`, `hardware`, `peripherals` and the rest).
-- The API owns everything else. At startup it runs its Alembic migrations, which create its own tables (`usage_history`, `api_keys`, `app_settings`, `ingest_failures` and others), add derived columns, and manage indexes. Nothing in `init.sql` repeats them.
+- `schema/init.sql` creates `devices`, `events`, and one table per collection module (`system`, `hardware`, `peripherals` and the rest) on a new volume, and adds later columns to the tables of an existing database.
+- At startup the API runs its Alembic migrations. They create any of those tables that is missing, but leave an existing table as it is. They own everything else: the API's own tables (`usage_history`, `api_keys`, `app_settings`, `ingest_failures` and others), derived columns and indexes.
 
-CI starts the published API image on `schema/init.sql`, both on a new database and on one upgraded from an earlier version of this file, and sends a check-in carrying every module. It runs weekly as well as on each change, so a new API release that needs a table this file lacks fails here.
+CI starts the published API image on `schema/init.sql`, both on a new database and on one upgraded from an earlier version of this file, and sends a check-in carrying every module. It runs weekly as well as on each change, so a new API release that needs schema this setup lacks fails here.
 
 ## Upgrading an existing database
 
@@ -156,7 +156,7 @@ docker compose exec postgres psql -U reportmate -d reportmate -c '\d peripherals
 
 On the Packer appliance the stack lives in `/opt/reportmate`, so run the same commands there with `sudo`, copying the new `schema/init.sql` in first.
 
-Run the upgrade whenever `schema/init.sql` changes. A database created from an earlier version of the file has no `devices.platform` column and no `peripherals` table, so current API images answer every check-in with a server error and store no devices until it is upgraded.
+Run the upgrade whenever `schema/init.sql` changes. A database created from an earlier version of the file has no `devices.platform` column, which the API's migrations do not add to an existing table, so current API images answer every check-in with a server error and store no devices until it is upgraded.
 
 ## Resetting
 

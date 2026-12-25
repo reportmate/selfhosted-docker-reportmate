@@ -1,19 +1,22 @@
 -- ReportMate self-host base schema.
 --
--- The schema has two owners, and this file is only one of them.
+-- The schema comes from two places, and this file is one of them.
 --
---   This file   creates the tables the API writes to but does not create:
---               devices, events, and one table per collection module.
---   The API     owns everything else through the Alembic migrations it runs at
---               startup (alembic/versions in reportmate/reportmate-api): its
---               own tables (usage_history, api_keys, app_settings,
---               ingest_failures, device_ingest_state and others), the
---               dashboard counter columns on installs, and the performance
---               indexes, including the device_id indexes on the module tables.
+--   This file   creates devices, events and one table per collection module on
+--               a new volume, and adds the columns that later releases need to
+--               a database that already has them.
+--   The API     runs its Alembic migrations at startup (alembic/versions in
+--               reportmate/reportmate-api). They can create the core tables
+--               too, but only a table that is missing: an existing one is left
+--               as it is. They own everything else: the API's own tables
+--               (usage_history, api_keys, app_settings, ingest_failures,
+--               device_ingest_state and others), the dashboard counter columns
+--               on installs, and the performance indexes.
 --
--- Keep anything those migrations create out of this file, so each object has
--- one definition. CI starts the published API image on this schema and sends a
--- check-in carrying every module, which fails when the two drift apart.
+-- Keep what the migrations own out of this file, so it has one definition. A
+-- change to a core table belongs in both places. CI starts the published API
+-- image on this schema and sends a check-in carrying every module, which fails
+-- when the two no longer work together.
 --
 -- Every statement is idempotent. Postgres runs this file once, on an empty
 -- volume; to bring an existing database up to date, run it again (see
