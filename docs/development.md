@@ -1,4 +1,4 @@
-# Self-hosted ReportMate wiki
+# Self-hosted ReportMate development guide
 
 This repository runs ReportMate on your own infrastructure. It pulls the published dashboard and API images, starts them beside PostgreSQL with Docker Compose, and can bake the same stack into a VM appliance image with Packer. It builds no application code: it owns the deployment files and the part of the database schema the API does not create itself.
 
@@ -31,4 +31,4 @@ cp .env.example .env && docker compose config --quiet
 
 ## Documentation ownership
 
-Keep this wiki as the entry point and update the linked pages where the facts belong: commands and configuration in the README, service definitions in the Compose file, and schema notes beside `init.sql`. Application behaviour belongs with the API and dashboard repositories. Examples use fictional data. Deployment inventories, credentials, provider mappings and organization-specific operations belong with their deployment owner.
+Keep this page as the entry point and update the linked pages where the facts belong: commands and configuration in the README, service definitions in the Compose file, and schema notes beside `init.sql`. Application behaviour belongs with the API and dashboard repositories. Examples use fictional data. Deployment inventories, credentials, provider mappings and organization-specific operations belong with their deployment owner.

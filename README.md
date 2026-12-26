@@ -5,7 +5,7 @@ Run ReportMate on your own infrastructure: the Next.js dashboard, the FastAPI in
 - **Docker Compose** — pull the published images and run the stack (recommended).
 - **Packer appliance** — bake the same stack into a VM image (qcow2/AMI/Azure) for appliance-style deploys.
 
-How the stack is put together and how changes are verified: [wiki](wiki/README.md).
+How the stack is put together and how changes are verified: [docs/development.md](docs/development.md).
 
 Images are published to GitHub Container Registry:
 
@@ -165,6 +165,10 @@ Tear down and remove the database volume to start clean:
 ```
 docker compose down -v
 ```
+
+## Documentation
+
+The [wiki](https://github.com/reportmate/selfhosted-docker-reportmate/wiki) is published from the [`wiki/`](wiki) folder. Change a page there by pull request; edits made directly on the wiki are overwritten.
 
 ## License
 
